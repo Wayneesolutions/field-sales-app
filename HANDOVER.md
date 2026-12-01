@@ -1,3 +1,5 @@
+> **Update 1 Dec 2026:** auto-detected visits, GPS-off alerts and WhatsApp reports were added. See [`HANDOVER-ARPAN-2026-12-01.md`](HANDOVER-ARPAN-2026-12-01.md).
+
 # Field Sales App Handover: GPS Tracking for the Sales Team (17 Nov 2026)
 
 **What it is:** an Android app (APK, not on the Play Store) for Wayne E Solutions' field sales reps. It runs on top of the **CRM-HCM Field Service** platform. Reps check in with a selfie and GPS, the app tracks their route during duty hours, and they log client visits and leads. Managers see everything live in the CRM web app.
