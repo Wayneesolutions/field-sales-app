@@ -7,14 +7,14 @@ module.exports = ({ config }) => ({
   ...config,
     name: "Field Sales",
     slug: "wayne-field-sales",
-    version: "1.0.0",
+    version: "1.1.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "light",
     splash: { image: "./assets/icon.png", resizeMode: "contain", backgroundColor: "#0F3D91" },
     android: {
       package: "com.wayneesolutions.fieldsales",
-      versionCode: 1,
+      versionCode: 2,
       adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#0F3D91" },
       permissions: [
         "ACCESS_FINE_LOCATION",

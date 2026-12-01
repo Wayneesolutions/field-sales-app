@@ -3,7 +3,7 @@ import { Alert, AppState, Image, Linking, RefreshControl, ScrollView, Text, View
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
-import { api, appendPhoto, outcomeLabel, SalesDay, Visit } from "../api";
+import { api, appendPhoto, outcomeLabel, SalesDay, Stop, Visit } from "../api";
 import { useAuth } from "../auth";
 import { Banner, Button, Card, s, Stat } from "../components/ui";
 import { colors, fileUrl, todayKey } from "../config";
@@ -14,6 +14,7 @@ import {
 import { flushQueue, lastSyncAt, queuedCount } from "../tracking/task";
 
 const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+const minutesBetween = (a: string, b?: string | null) => Math.max(0, Math.round(((b ? new Date(b) : new Date()).getTime() - new Date(a).getTime()) / 60000));
 const hoursSince = (iso?: string) => {
   if (!iso) return "0h";
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -40,6 +41,7 @@ export default function HomeScreen() {
   const { user, companyName, money } = useAuth();
   const [day, setDay] = useState<SalesDay | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [stops, setStops] = useState<Stop[]>([]);
   const [perm, setPerm] = useState<PermissionState>("granted");
   const [tracking, setTracking] = useState(false);
   const [pending, setPending] = useState(0);
@@ -78,9 +80,10 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api<{ day: SalesDay | null; visits: Visit[] }>(`/sales/day/today?dayKey=${todayKey()}`);
+      const res = await api<{ day: SalesDay | null; visits: Visit[]; stops?: Stop[] }>(`/sales/day/today?dayKey=${todayKey()}`);
       setDay(res.day);
       setVisits(res.visits);
+      setStops(res.stops || []);
       setError(null);
       await refreshTracking(res.day);
     } catch (e: any) {
@@ -102,6 +105,8 @@ export default function HomeScreen() {
       await flushQueue();
       setPending(await queuedCount());
       setLastSync(await lastSyncAt());
+      // New stops appear as the route comes in.
+      try { setStops((await api<{ stops: Stop[] }>(`/sales/stops?dayKey=${todayKey()}`)).stops); } catch { /* offline */ }
     }, 60_000);
     return () => clearInterval(id);
   }, [onDuty]);
@@ -171,6 +176,18 @@ export default function HomeScreen() {
     ]);
   };
 
+  const dismissStop = (st: Stop) => {
+    Alert.alert("Not a meeting?", "Why did you stop here?", [
+      ...["Tea / lunch break", "Traffic / waiting", "Client not available", "Personal work"].map((reason) => ({
+        text: reason,
+        onPress: async () => {
+          try { await api(`/sales/stops/${st._id}/dismiss`, { method: "POST", body: { reason } }); load(); } catch (e: any) { Alert.alert("Error", e?.message); }
+        },
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  };
+
   const permBanner = onDuty && perm !== "granted" ? (
     <Banner
       tone="error"
@@ -235,6 +252,24 @@ export default function HomeScreen() {
             <Button title="+ Start a client visit" onPress={() => nav.navigate("StartVisit")} style={{ marginBottom: 12 }} />
           )
         ) : null}
+
+        {stops.filter((x) => x.status === "pending").length ? (
+          <Text style={[s.h2, { marginTop: 4 }]}>Who did you meet? 👇</Text>
+        ) : null}
+        {stops.filter((x) => x.status === "pending").map((st) => (
+          <Card key={st._id} style={{ borderColor: colors.amber, borderWidth: 1.5 }}>
+            <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text }}>
+              {st.clientName ? `At ${st.clientName}?` : "You stopped here"}
+            </Text>
+            <Text style={[s.muted, { marginBottom: 10 }]}>
+              {time(st.arrivedAt)} – {st.departedAt ? time(st.departedAt) : "now"} · {minutesBetween(st.arrivedAt, st.departedAt)} min{st.departedAt ? "" : " · still here"}
+            </Text>
+            <View style={s.row}>
+              <Button title="Log visit" onPress={() => nav.navigate("StartVisit", { stop: st })} style={{ flex: 1, marginRight: 8, height: 44 }} disabled={!!current} />
+              <Button title="Not a meeting" variant="outline" onPress={() => dismissStop(st)} style={{ height: 44 }} />
+            </View>
+          </Card>
+        ))}
 
         {onDuty ? (
           <Banner tone="info" text="Tracking stops on some phones (Xiaomi, Oppo, Vivo, Realme, Samsung) unless battery saving is off for this app." action="Battery settings" onPress={openBatterySettings} />

@@ -76,6 +76,10 @@ export type SalesDay = {
   checkIn: Place; checkOut: Place | null; distanceMeters: number; visitsCount: number;
   lastPoint?: { lat: number; lng: number; at: string };
 };
+export type Stop = {
+  _id: string; arrivedAt: string; departedAt: string | null; lat: number; lng: number;
+  status: "pending" | "logged" | "dismissed"; reason?: string | null; lead?: string | null; clientName?: string | null; visit?: string | null;
+};
 export type Outcome = "interested" | "follow_up" | "demo_given" | "order_placed" | "not_interested" | "not_available";
 export type Visit = {
   _id: string; clientName: string; clientPhone?: string | null; purpose?: string | null;
