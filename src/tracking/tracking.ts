@@ -48,8 +48,10 @@ export async function startTracking() {
   if (await isTracking()) return;
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     accuracy: Location.Accuracy.High,
-    timeInterval: 30_000,        // at most every 30 s
-    distanceInterval: 25,        // or every 25 m moved
+    // A point every 60 s even when standing still, so the server can see how long the rep stays at a client
+    // (auto-detected visits) and that the phone is alive. Distance jitter is filtered on the server.
+    timeInterval: 60_000,
+    distanceInterval: 0,
     deferredUpdatesInterval: 60_000,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
@@ -76,8 +78,28 @@ export async function finishTracking() {
   await clearQueue();
 }
 
-export async function reportIssue(type: "permission_denied" | "gps_off" | "app_killed" | "other", note?: string) {
+export async function reportIssue(type: "permission_denied" | "gps_off" | "gps_on" | "permission_ok" | "app_killed" | "other", note?: string) {
   try { await api("/sales/tracking-issue", { method: "POST", body: { type, note } }); } catch { /* best effort */ }
+}
+
+/** Tells the server the phone is alive and whether GPS / permission are OK. Returns false when off duty. */
+export async function sendHeartbeat(): Promise<boolean> {
+  try {
+    const p = await permissionState();
+    await api("/sales/heartbeat", {
+      method: "POST",
+      body: { gpsEnabled: p !== "gps_off", permission: p === "granted" ? "always" : p === "foreground_only" ? "when_in_use" : p === "denied" ? "denied" : undefined },
+    });
+    return true;
+  } catch (e: any) {
+    return e?.code !== "OFF_DUTY";
+  }
+}
+
+/** Android's "Turn on location?" one-tap dialog. Returns true if GPS is on afterwards. */
+export async function askToTurnOnGps(): Promise<boolean> {
+  try { await Location.enableNetworkProviderAsync(); } catch { /* rep said no */ }
+  return Location.hasServicesEnabledAsync();
 }
 
 /** Phones from Xiaomi, Oppo, Vivo, Realme, Samsung etc. kill background apps to save battery. This opens the setting to exempt the app. */

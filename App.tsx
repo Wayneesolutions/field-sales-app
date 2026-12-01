@@ -7,6 +7,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthProvider, useAuth } from "./src/auth";
+import TrackingGuard from "./src/components/TrackingGuard";
 import { colors } from "./src/config";
 import LoginScreen from "./src/screens/LoginScreen";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -48,6 +49,7 @@ function Root() {
     return <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={colors.primary} size="large" /></View>;
   }
   return (
+    <TrackingGuardIf on={!!user}>
     <Stack.Navigator screenOptions={{ headerTintColor: colors.primary }}>
       {user ? (
         <>
@@ -62,8 +64,12 @@ function Root() {
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       )}
     </Stack.Navigator>
+    </TrackingGuardIf>
   );
 }
+
+const TrackingGuardIf = ({ on, children }: { on: boolean; children: React.ReactNode }) =>
+  on ? <TrackingGuard>{children}</TrackingGuard> : <>{children}</>;
 
 export default function App() {
   return (

@@ -12,7 +12,7 @@ const LAST_SYNC_KEY = "fs_last_sync";
 const MAX_QUEUE = 5000;   // ~2 days of points; oldest dropped beyond this
 const BATCH = 200;
 
-export type QueuedPoint = { lat: number; lng: number; at: string; accuracy?: number; speed?: number };
+export type QueuedPoint = { lat: number; lng: number; at: string; accuracy?: number; speed?: number; mocked?: boolean };
 
 async function readQueue(): Promise<QueuedPoint[]> {
   try { return JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) || "[]"); } catch { return []; }
@@ -31,6 +31,8 @@ export async function enqueue(locations: Location.LocationObject[]) {
       at: new Date(l.timestamp).toISOString(),
       accuracy: l.coords.accuracy ?? undefined,
       speed: l.coords.speed ?? undefined,
+      // Android sets this when a fake-GPS app supplied the location; the server flags it.
+      mocked: l.mocked === true ? true : undefined,
     });
   }
   await writeQueue(q);
@@ -72,7 +74,11 @@ export async function flushQueue(): Promise<boolean> {
 }
 
 TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
-  if (error) return;
+  if (error) {
+    // Usually location switched off while the app is in the background.
+    try { if (!(await Location.hasServicesEnabledAsync())) await api("/sales/tracking-issue", { method: "POST", body: { type: "gps_off", note: "background" } }); } catch { /* offline */ }
+    return;
+  }
   const { locations } = (data || {}) as { locations?: Location.LocationObject[] };
   if (locations?.length) await enqueue(locations);
   const onDuty = await flushQueue();
