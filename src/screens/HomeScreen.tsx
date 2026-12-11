@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Image, Linking, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, AppState, Image, Linking, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
@@ -271,8 +271,11 @@ export default function HomeScreen() {
           </Card>
         ))}
 
-        {onDuty ? (
+        {onDuty && Platform.OS === "android" ? (
           <Banner tone="info" text="Tracking stops on some phones (Xiaomi, Oppo, Vivo, Realme, Samsung) unless battery saving is off for this app." action="Battery settings" onPress={openBatterySettings} />
+        ) : null}
+        {onDuty && Platform.OS === "ios" ? (
+          <Banner tone="info" text="Keep the app open in the background — do not swipe it closed, or location tracking will stop." />
         ) : null}
 
         <Text style={[s.h2, { marginTop: 8 }]}>Today's visits</Text>

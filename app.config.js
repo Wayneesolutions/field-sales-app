@@ -39,10 +39,13 @@ module.exports = ({ config }) => ({
     },
     ios: {
       bundleIdentifier: "com.wayneesolutions.fieldsales",
+      buildNumber: "1",
       infoPlist: {
         UIBackgroundModes: ["location", "fetch"],
+        ITSAppUsesNonExemptEncryption: false,
         NSLocationWhenInUseUsageDescription: "Your location is used to mark attendance and client visits.",
         NSLocationAlwaysAndWhenInUseUsageDescription: "While you are checked in, your location is shared with your manager to track field visits. Tracking stops when you check out.",
+        NSLocationAlwaysUsageDescription: "While you are checked in, your location is shared with your manager to track field visits. Tracking stops when you check out.",
         NSCameraUsageDescription: "The camera is used for your check-in selfie and visit photos.",
       },
     },
